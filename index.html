@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Myra - AI Assistant</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#060a1c;color:#fff;min-height:100vh}
+.wrap{max-width:520px;margin:auto;padding:16px}
+.orbbox{text-align:center;padding:20px 0 6px}
+.orb{width:120px;height:120px;border-radius:50%;margin:auto;background:radial-gradient(circle,#e6fbff,#78dcff 60%,#1a8fff);box-shadow:0 0 60px #29b6ff;animation:pulse 3s infinite ease-in-out}
+.orb.talk{animation:pulse .6s infinite ease-in-out}
+@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 40px #29b6ff}50%{transform:scale(1.1);box-shadow:0 0 90px #5fd0ff}}
+h1{margin:12px 0 0;color:#8ce6ff;letter-spacing:4px}small{color:#9fb3d6}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.tabs button{flex:1;padding:10px 6px;border:1px solid #2f7fb8;background:#142248;color:#fff;border-radius:12px;font-size:14px}
+.tabs button.on{background:#1a8fff}
+.card{background:#142248;border:1px solid #2f7fb8;border-radius:14px;padding:12px;margin-bottom:10px}
+input,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #2f7fb8;background:#0b1433;color:#fff;font-size:16px;margin-bottom:8px}
+.btn{padding:11px 16px;border:0;border-radius:10px;background:#1a8fff;color:#fff;font-size:16px;margin-right:6px}
+.msg{padding:9px 12px;border-radius:12px;margin:6px 0;max-width:88%;white-space:pre-wrap}
+.me{background:#1a8fff;margin-left:auto}.ai{background:#1d2f63}
+#chat{max-height:42vh;overflow:auto}img{max-width:100%;border-radius:12px}
+.hide{display:none}.x{float:right;background:none;border:0;color:#f88;font-size:18px}
+</style></head><body><div class="wrap">
+<div class="orbbox"><div class="orb" id="orb"></div><h1>MYRA</h1><small>Personal AI Assistant - by Bunty (Happy)</small></div>
+<div class="tabs">
+<button class="on" data-t="chat">Chat</button><button data-t="img">Image</button>
+<button data-t="notes">Notes</button><button data-t="rem">Reminders</button><button data-t="tools">All Tools</button></div>
+
+<div id="chat-t" class="tab">
+ <div class="card" id="chat"><div class="msg ai">Salaam! Main Myra hoon. Mujhse kuch bhi poochho.</div></div>
+ <input id="q" placeholder="Yahan likho..."><button class="btn" onclick="send()">Bhejo</button><button class="btn" onclick="mic()">🎤 Bolo</button>
+</div>
+
+<div id="img-t" class="tab hide">
+ <input id="ip" placeholder="Kya photo banani hai? (jaise: ek sher)"><button class="btn" onclick="makeImg()">Photo banao</button>
+ <div id="iout" class="card hide"></div>
+</div>
+
+<div id="notes-t" class="tab hide">
+ <textarea id="nt" rows="3" placeholder="Note ya journal likho..."></textarea><button class="btn" onclick="addNote()">Save</button>
+ <div id="nl"></div>
+</div>
+
+<div id="rem-t" class="tab hide">
+ <input id="rt" placeholder="Kya yaad dilana hai?"><input id="rw" type="datetime-local"><button class="btn" onclick="addRem()">Reminder lagao</button>
+ <small>Page khula rehna chahiye. Reminder is browser mein save rehta hai.</small><div id="rl"></div>
+</div>
+
+<div id="tools-t" class="tab hide">
+ <div class="card">Chat - Myra se baat (awaaz ke saath)</div>
+ <div class="card">Image - likh kar photo banwao</div>
+ <div class="card">Notes - journal aur notes save</div>
+ <div class="card">Reminders - waqt par yaad dilana</div>
+ <div class="card"><small>Laptop wali Myra ke WhatsApp, news aur cricket features is web version mein abhi nahi hain.</small></div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ document.querySelectorAll('.tab').forEach(t=>t.classList.add('hide'));$(b.dataset.t+'-t').classList.remove('hide')});
+const ld=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function add(t,c){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;$('chat').appendChild(d);$('chat').scrollTop=1e9;return d}
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.onstart=()=>$('orb').classList.add('talk');u.onend=()=>$('orb').classList.remove('talk');speechSynthesis.speak(u)}catch(e){}}
+let hist=[];
+async function send(txt){
+ const q=(txt||$('q').value).trim();if(!q)return;$('q').value='';add(q,'me');const w=add('Soch rahi hoon...','ai');
+ try{
+  const r=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({model:'openai',messages:[{role:'system',content:'You are Myra, a friendly female AI assistant made by Bunty from Pakistan. Reply in the same language/style as the user (Roman Urdu/Hinglish if they use it). Keep answers short.'},...hist,{role:'user',content:q}]})});
+  const j=await r.json();const a=j.choices[0].message.content;
+  hist.push({role:'user',content:q},{role:'assistant',content:a});hist=hist.slice(-10);w.textContent=a;speak(a);
+ }catch(e){w.textContent='Maaf kijiye, abhi jawab nahi mil saka. Internet check karke dobara koshish karo.'}
+}
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+function mic(){const S=window.SpeechRecognition||window.webkitSpeechRecognition;if(!S){alert('Is browser mein mic support nahi. Chrome use karo.');return}
+ const r=new S();r.lang='en-IN';r.onresult=e=>send(e.results[0][0].transcript);r.start()}
+function makeImg(){const p=$('ip').value.trim();if(!p)return;const o=$('iout');o.classList.remove('hide');o.textContent='Photo ban rahi hai...';
+ const im=new Image();im.onload=()=>{o.textContent='';o.appendChild(im)};im.onerror=()=>o.textContent='Photo nahi ban saki, dobara koshish karo.';
+ im.src='https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?seed='+Date.now()}
+function drawNotes(){const n=ld('notes');$('nl').innerHTML='';n.forEach((x,i)=>{const d=document.createElement('div');d.className='card';d.textContent=x;const b=document.createElement('button');b.className='x';b.textContent='✕';b.onclick=()=>{n.splice(i,1);sv('notes',n);drawNotes()};d.prepend(b);$('nl').appendChild(d)})}
+function addNote(){const v=$('nt').value.trim();if(!v)return;const n=ld('notes');n.unshift(v);sv('notes',n);$('nt').value='';drawNotes()}
+function drawRem(){const n=ld('rems');$('rl').innerHTML='';n.forEach((x,i)=>{const d=document.createElement('div');d.className='card';d.textContent=x.t+' - '+new Date(x.w).toLocaleString();const b=document.createElement('button');b.className='x';b.textContent='✕';b.onclick=()=>{n.splice(i,1);sv('rems',n);drawRem()};d.prepend(b);$('rl').appendChild(d)})}
+function addRem(){const t=$('rt').value.trim(),w=$('rw').value;if(!t||!w)return;const n=ld('rems');n.push({t,w:new Date(w).getTime()});sv('rems',n);$('rt').value='';drawRem();
+ try{Notification.requestPermission()}catch(e){}}
+setInterval(()=>{const n=ld('rems'),now=Date.now(),keep=[];n.forEach(x=>{if(x.w<=now){const m='Yaad dilana: '+x.t;speak(m);try{new Notification('Myra',{body:m})}catch(e){}alert(m)}else keep.push(x)});if(keep.length!==n.length){sv('rems',keep);drawRem()}},15000);
+drawNotes();drawRem();
+</script></body></html>
